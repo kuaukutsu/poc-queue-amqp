@@ -81,6 +81,21 @@ $builder
 - https://github.com/rabbitmq/rabbitmq-tutorials/tree/main/php-thesis
 - https://spiral.dev/docs/framework-interceptors/current/en
 
+### Tests
+
+The unit suite runs locally after `composer install`.
+
+```shell
+vendor/bin/testo --suite=Unit --no-coverage
+```
+
+Set `TEST_AMQP_URI` to the URI of a dedicated RabbitMQ instance for the integration suite.
+
+```shell
+TEST_AMQP_URI='amqp://testo:testo@127.0.0.1:5672' \
+  vendor/bin/testo --config=testo.integration.php --suite=Integration --no-coverage
+```
+
 Benchmark
 
 ```

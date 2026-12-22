@@ -1,0 +1,46 @@
+name: Mutation tests
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  mutation-tests:
+    name: Mutation tests (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version:
+          - "8.3"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: redis, pcntl
+          coverage: pcov
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: highest
+          composer-options: --optimize-autoloader
+
+      - name: Run Infection
+        run: |
+          mkdir -p runtime/logs
+          vendor/bin/infection --threads=max --no-interaction
+
+      - name: Upload Infection log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: infection-log-php-${{ matrix.php-version }}
+          path: runtime/logs/infection.log
+          if-no-files-found: ignore

@@ -1,0 +1,46 @@
+name: Integration tests
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Testo Integration (RabbitMQ)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      rabbitmq:
+        image: rabbitmq:4-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: testo
+          RABBITMQ_DEFAULT_PASS: testo
+        ports:
+          - 5672/tcp
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pcntl
+          coverage: none
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: highest
+          composer-options: --optimize-autoloader
+
+      - name: Run integration tests
+        env:
+          TEST_AMQP_URI: amqp://testo:testo@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}
+        run: vendor/bin/testo --config=testo.integration.php --suite=Integration --no-coverage

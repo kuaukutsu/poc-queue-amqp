@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace kuaukutsu\poc\queue\amqp;
 
 use Closure;
-use Override;
-use Throwable;
-use Thesis\Amqp\Channel;
-use Thesis\Amqp\Client;
-use Thesis\Amqp\DeliveryMessage;
+use kuaukutsu\queue\core\ConsumerInterface;
 use kuaukutsu\queue\core\exception\QueueConsumeException;
 use kuaukutsu\queue\core\exception\QueueDeclareException;
 use kuaukutsu\queue\core\handler\HandlerInterface;
-use kuaukutsu\queue\core\ConsumerInterface;
 use kuaukutsu\queue\core\QueueMessage;
 use kuaukutsu\queue\core\SchemaInterface;
+use Override;
+use Thesis\Amqp\Channel;
+use Thesis\Amqp\Client;
+use Thesis\Amqp\DeliveryMessage;
+use Throwable;
 
 /**
  * @api
@@ -57,7 +57,7 @@ final readonly class Consumer implements ConsumerInterface
                 callback: static function (DeliveryMessage $delivery) use ($handler, $catch): void {
                     try {
                         $handler->handle(
-                            QueueMessage::makeFromMessage($delivery->message->body)
+                            QueueMessage::makeFromMessage($delivery->message->body),
                         );
                     } catch (Throwable $exception) {
                         if (is_callable($catch)) {

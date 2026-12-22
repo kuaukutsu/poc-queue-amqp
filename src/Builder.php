@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace kuaukutsu\poc\queue\amqp;
 
 use Closure;
-use Override;
-use RuntimeException;
-use Thesis\Amqp\Client;
-use Thesis\Amqp\Config;
+use kuaukutsu\queue\core\BuilderInterface;
 use kuaukutsu\queue\core\handler\FactoryInterface;
 use kuaukutsu\queue\core\handler\HandlerInterface;
 use kuaukutsu\queue\core\handler\Pipeline;
 use kuaukutsu\queue\core\interceptor\InterceptorInterface;
-use kuaukutsu\queue\core\BuilderInterface;
+use Override;
+use RuntimeException;
+use Thesis\Amqp\Client;
+use Thesis\Amqp\Config;
 
 /**
  * @api
@@ -38,6 +38,7 @@ final class Builder implements BuilderInterface
     {
         $clone = clone $this;
         $clone->config = $config;
+
         return $clone;
     }
 
@@ -46,15 +47,16 @@ final class Builder implements BuilderInterface
     {
         $clone = clone $this;
         $clone->catch = $catch;
+
         return $clone;
     }
-
 
     #[Override]
     public function withInterceptors(InterceptorInterface ...$interceptor): self
     {
         $clone = clone $this;
         $clone->handler = $this->handler->withInterceptors(...$interceptor);
+
         return $clone;
     }
 

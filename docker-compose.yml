@@ -25,7 +25,7 @@ services:
     profiles: [ "cli" ]
     build:
       context: .docker/php/cli
-      target: app_devel
+      target: devel
       args:
         UID: ${USER:-1} # ID:1 daemon, support: linux, mac
         WORKDIR: "/app/src"
@@ -38,7 +38,7 @@ services:
     profiles: [ "serve" ]
     build:
       context: .docker/php/cli
-      target: app_worker
+      target: worker
       args:
         UID: ${USER:-1} # ID:1 daemon, support: linux, mac
         WORKDIR: "/app/tests/simulation"
@@ -54,8 +54,6 @@ services:
           memory: 64M
     depends_on:
       rabbitmq:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     env_file:
       - .docker/base.env
@@ -96,46 +94,10 @@ services:
       retries: 5
     logging: *default-logging
 
-  redis:
-    container_name: queue_amqp_redis
-    profiles: [ "serve" ]
-    restart: on-failure
-    build:
-      context: .docker/redis
-      args:
-        UID: ${USER:-1} # ID:1 daemon, support: linux, mac
-    cap_drop:
-      - NET_ADMIN
-      - SYS_ADMIN
-    deploy:
-      resources:
-        limits:
-          cpus: '0.2'
-          memory: 256M
-        reservations:
-          cpus: '0.1'
-          memory: 64M
-    configs:
-      - source: redis
-        target: /usr/local/etc/redis/redis.conf
-    command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
-      interval: 5s
-      timeout: 10s
-      retries: 5
-    volumes:
-      - vredis:/data
-    logging: *default-logging
-
 configs:
   rabbitmq:
     name: conf_${VERSION:-1}
     file: .docker/rabbitmq/rabbitmq.conf
-  redis:
-    name: conf_${VERSION:-1}
-    file: .docker/redis/redis.conf
 
 volumes:
   vrabbitmq:
-  vredis:

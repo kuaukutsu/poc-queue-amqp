@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use DI\Container;
-use Thesis\Amqp\Config;
-use kuaukutsu\poc\queue\amqp\internal\FactoryProxy;
 use kuaukutsu\poc\queue\amqp\Builder;
+use kuaukutsu\poc\queue\amqp\internal\FactoryProxy;
+use Thesis\Amqp\Config;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -16,5 +16,5 @@ $builder = (new Builder(new FactoryProxy($container)))
             urls: ['rabbitmq:5672'],
             user: 'rabbit',
             password: 'rabbit',
-        )
+        ),
     );

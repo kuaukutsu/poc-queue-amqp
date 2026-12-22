@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace kuaukutsu\poc\queue\amqp;
 
+use kuaukutsu\queue\core\exception\QueueDeclareException;
+use kuaukutsu\queue\core\exception\QueuePublishException;
+use kuaukutsu\queue\core\PublisherInterface;
+use kuaukutsu\queue\core\QueueContext;
+use kuaukutsu\queue\core\QueueMessage;
+use kuaukutsu\queue\core\QueueTask;
+use kuaukutsu\queue\core\SchemaInterface;
 use Override;
-use Throwable;
 use RuntimeException;
-use Thesis\Amqp\Client;
 use Thesis\Amqp\Channel;
+use Thesis\Amqp\Client;
 use Thesis\Amqp\DeliveryMode;
 use Thesis\Amqp\Message;
 use Thesis\Amqp\PublishConfirmation;
 use Thesis\Amqp\PublishMessage;
-use kuaukutsu\queue\core\exception\QueueDeclareException;
-use kuaukutsu\queue\core\exception\QueuePublishException;
-use kuaukutsu\queue\core\QueueContext;
-use kuaukutsu\queue\core\QueueMessage;
-use kuaukutsu\queue\core\QueueTask;
-use kuaukutsu\queue\core\PublisherInterface;
-use kuaukutsu\queue\core\SchemaInterface;
+use Throwable;
 
 /**
  * @api
@@ -66,7 +66,7 @@ final readonly class Publisher implements PublisherInterface
                 $this->channel->publish(
                     message: $this->makeMessage($task, $context ?? QueueContext::make($schema)),
                     routingKey: $schema->getRoutingKey(),
-                )
+                ),
             );
         } catch (Throwable $exception) {
             throw new QueuePublishException($schema, $exception);

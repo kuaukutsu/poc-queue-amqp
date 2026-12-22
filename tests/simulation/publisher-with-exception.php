@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-use kuaukutsu\queue\core\QueueTask;
 use kuaukutsu\poc\queue\amqp\Builder;
 use kuaukutsu\poc\queue\amqp\tests\stub\QueueSchemaStub;
+use kuaukutsu\queue\core\QueueTask;
 
 use function kuaukutsu\poc\queue\amqp\tests\argument;
 
