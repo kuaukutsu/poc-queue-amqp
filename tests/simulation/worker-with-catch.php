@@ -23,7 +23,7 @@ $consumer = $builder
     ->withCatch(
         static function (?string $message, Throwable $exception): void {
             echo sprintf('M: %s, error: %s', $message, $exception->getMessage());
-        }
+        },
     )
     ->withInterceptors(
         new TryCatchInterceptor(),

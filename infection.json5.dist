@@ -1,0 +1,20 @@
+{
+  "source": {
+    "directories": [
+      "src"
+    ]
+  },
+  "threads": 1,
+  "minCoveredMsi": 99,
+  "testFramework": "testo",
+  "staticAnalysisTool": "phpstan",
+  "mutators": {
+    "@default": true
+  },
+  "logs": {
+    "text": "runtime/logs/infection.log",
+    "stryker": {
+      "report": "/^.*$/"
+    }
+  }
+}

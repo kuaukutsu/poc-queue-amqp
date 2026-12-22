@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-use kuaukutsu\queue\core\QueueContext;
-use kuaukutsu\queue\core\QueueTask;
 use kuaukutsu\poc\queue\amqp\Builder;
 use kuaukutsu\poc\queue\amqp\tests\stub\QueueHandlerStub;
 use kuaukutsu\poc\queue\amqp\tests\stub\QueueSchemaStub;
+use kuaukutsu\queue\core\QueueContext;
+use kuaukutsu\queue\core\QueueTask;
 
 use function kuaukutsu\poc\queue\amqp\tests\argument;
 
@@ -47,6 +47,6 @@ foreach (range(1, 100) as $item) {
                     'name' => 'test range',
                 ],
             ),
-            QueueContext::make($schema)->withExternal(['requestId' => $item])
+            QueueContext::make($schema)->withExternal(['requestId' => $item]),
         );
 }
