@@ -12,7 +12,7 @@ use kuaukutsu\poc\queue\amqp\Builder;
 use kuaukutsu\poc\queue\amqp\internal\FactoryProxy;
 use kuaukutsu\queue\core\SchemaInterface;
 use Override;
-use Testo\Core\Exception\SkipTest;
+use RuntimeException;
 use Thesis\Amqp\Channel;
 use Thesis\Amqp\Client;
 use Thesis\Amqp\Config;
@@ -28,7 +28,7 @@ final readonly class RabbitMqQueue implements SchemaInterface
     {
         $uri = getenv('TEST_AMQP_URI');
         if ($uri === false || $uri === '') {
-            throw new SkipTest('Set TEST_AMQP_URI to an isolated RabbitMQ broker.');
+            throw new RuntimeException('Set TEST_AMQP_URI to an isolated RabbitMQ broker.');
         }
 
         $host = parse_url($uri, PHP_URL_HOST);
@@ -57,9 +57,11 @@ final readonly class RabbitMqQueue implements SchemaInterface
     public function withChannel(Closure $test, bool $autoDelete = false): void
     {
         $client = new Client($this->config);
+
         try {
             $channel = $client->channel(new TimeoutCancellation(5));
             $channel->queueDeclare(queue: $this->routingKey, durable: true, autoDelete: $autoDelete);
+
             try {
                 $test($channel);
             } finally {

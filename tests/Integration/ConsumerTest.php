@@ -8,6 +8,7 @@ use Amp\DeferredFuture;
 use Amp\TimeoutCancellation;
 use Closure;
 use DI\Container;
+use kuaukutsu\poc\queue\amqp\Builder;
 use kuaukutsu\poc\queue\amqp\Consumer;
 use kuaukutsu\queue\core\QueueContext;
 use kuaukutsu\queue\core\QueueMessage;
@@ -26,6 +27,7 @@ use function DI\value;
 
 #[Test]
 #[Covers(Consumer::class)]
+#[Covers(Builder::class, 'buildConsumer')]
 final class ConsumerTest
 {
     #[DataSet([false], 'handler succeeds')]

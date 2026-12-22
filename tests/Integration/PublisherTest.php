@@ -6,6 +6,7 @@ namespace kuaukutsu\poc\queue\amqp\tests\Integration;
 
 use Amp\TimeoutCancellation;
 use ArrayIterator;
+use kuaukutsu\poc\queue\amqp\Builder;
 use kuaukutsu\poc\queue\amqp\Publisher;
 use kuaukutsu\queue\core\exception\QueueDeclareException;
 use kuaukutsu\queue\core\QueueContext;
@@ -22,6 +23,7 @@ use Thesis\Amqp\Exception\ChannelWasClosed;
 
 #[Test]
 #[Covers(Publisher::class)]
+#[Covers(Builder::class, 'buildPublisher')]
 final class PublisherTest
 {
     public function publishesPersistentTaskWithItsContext(): void
@@ -56,6 +58,11 @@ final class PublisherTest
             } finally {
                 $publisher->disconnect();
             }
+
+            Assert::null(
+                $channel->get($queue->getRoutingKey(), noAck: true, cancellation: new TimeoutCancellation(5)),
+                'A single push must publish exactly one message.',
+            );
         });
     }
 
@@ -109,7 +116,7 @@ final class PublisherTest
         }, autoDelete: true);
     }
 
-    public function mapsIncompatibleQueueDeclarationToQueueDeclareException(): void
+    public function mapsIncompatibleQueueDeclarationToQueueDeclareException(): never
     {
         $queue = new RabbitMqQueue();
         $queue->withChannel(static function () use ($queue): void {
@@ -129,5 +136,7 @@ final class PublisherTest
                 $publisher->disconnect();
             }
         }, autoDelete: true);
+
+        Assert::fail('Publisher returned successfully despite an incompatible queue declaration.');
     }
 }
