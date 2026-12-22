@@ -7,7 +7,7 @@ DOCKER_RUN = docker run --init -it --rm -u ${USER} -v "$$(pwd):/app" -w /app
 DOCKER_COMPOSE = USER=$(USER) docker compose -f ./docker-compose.yml
 
 # https://marmelab.com/blog/2016/02/29/auto-documented-makefile.html
-.PHONY: help up stop remove restart build app publisher consumer
+.PHONY: help up ps stop remove restart build app publisher consumer
 .DEFAULT_GOAL := help
 
 help: ## Display this help screen
@@ -48,21 +48,24 @@ restart: ## Restart server
 down: stop ## Down server
 	$(DOCKER_COMPOSE) down --remove-orphans
 
+ps: ## ps
+	$(DOCKER_COMPOSE) ps
+
 build: ## Build server
 	- $(DOCKER_COMPOSE) build cli
 	- $(DOCKER_COMPOSE) build rabbitmq
 
-remove: down _image_remove _container_remove _volume_remove
+remove: down _image_remove _container_remove _volume_remove _network_remove
 
 app:
-	$(DOCKER_COMPOSE) run --rm -u $(USER) -w /tests/simulation cli sh
+	$(DOCKER_COMPOSE) run --rm -u $(USER) -w /app/tests/simulation cli sh
 
 publisher:
-	$(DOCKER_COMPOSE) run --rm -u $(USER) -w /tests/simulation cli \
+	$(DOCKER_COMPOSE) run --rm -u $(USER) -w /app/tests/simulation cli \
 		php publisher.php --schema=high
 
 consumer:
-	$(DOCKER_COMPOSE) run --rm -u $(USER) -w /tests/simulation cli \
+	$(DOCKER_COMPOSE) run --rm -u $(USER) -w /app/tests/simulation cli \
 		php worker.php --schema=high
 
 ## Private
@@ -84,3 +87,6 @@ _container_remove:
 _volume_remove:
 	docker volume rm -f \
 		queue_amqp_vrabbitmq
+
+_network_remove:
+	docker network rm poc-queue-amqp-local-net
