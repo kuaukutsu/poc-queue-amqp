@@ -86,12 +86,14 @@ final class ConsumerTest
         });
     }
 
-    #[DataSet([true], 'configured classes allow a nested DTO and its enum')]
-    #[DataSet([false], 'default rejects an undeclared class before dispatch')]
-    public function decodesPayloadWithBuilderPermissions(bool $allowPayload): void
+    /** @param 'configured'|'original'|'reset' $builderVariant */
+    #[DataSet(['configured'], 'configured copy still decodes the nested DTO and enum after reset')]
+    #[DataSet(['original'], 'original builder still rejects the DTO after configuring a copy')]
+    #[DataSet(['reset'], 'reset copy rejects the DTO after clearing permissions')]
+    public function decodesPayloadWithBuilderPermissions(string $builderVariant): void
     {
         $queue = new RabbitMqQueue();
-        $queue->withChannel(static function (Channel $channel) use ($queue, $allowPayload): void {
+        $queue->withChannel(static function (Channel $channel) use ($queue, $builderVariant): void {
             $context = QueueContext::make($queue);
             $payloadContext = $context->withExternal([
                 'options' => ['delivery' => new DeliveryOptions(DeliveryMode::Persistent)],
@@ -117,10 +119,14 @@ final class ConsumerTest
                 }
             };
             $container->set(Closure::class, value($record));
-            $builder = $queue->builder($container);
-            if ($allowPayload) {
-                $builder = $builder->withAllowedPayloadClasses([DeliveryOptions::class, DeliveryMode::class]);
-            }
+            $original = $queue->builder($container);
+            $configured = $original->withAllowedPayloadClasses([DeliveryOptions::class, DeliveryMode::class]);
+            $reset = $configured->withAllowedPayloadClasses([]);
+            $builder = match ($builderVariant) {
+                'configured' => $configured,
+                'original' => $original,
+                'reset' => $reset,
+            };
             $consumer = $builder
                 ->withCatch(static function (?string $body, Throwable $error) use (&$caught): void {
                     $caught[] = [$body, $error];
@@ -130,7 +136,7 @@ final class ConsumerTest
             self::publishDeliveries($channel, $queue, $first, $next);
             self::consumeThroughSecondDelivery($consumer, $queue, $dispatched);
 
-            if ($allowPayload) {
+            if ($builderVariant === 'configured') {
                 Assert::equals($handled, [[1, $payloadContext], [2, $context]]);
                 Assert::same($caught, []);
             } else {
