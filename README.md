@@ -59,22 +59,22 @@ $publisher
     );
 ```
 
-Consume with ExactlyOnce interceptor
+### Формат сообщений queue-core 0.7.1
+
+Тело сообщения содержит нативную PHP-сериализацию пары `QueueTask` и `QueueContext`.
+Для DTO и перечислений в аргументах задачи или атрибутах контекста укажите разрешённые классы потребителю, включая классы вложенных значений.
 
 ```php
-// $schema instanceof QueueSchemaInterface
+use App\Queue\TaskPayload;
 
-$redis = createRedisClient('redis://redis:6379');
-$builder
-    ->withInterceptors(
-        new ExactlyOnceInterceptor(
-            new RedisCache($redis),
-            new RedisMutex($redis),
-        ),
-    )
-    ->buildConsumer()
-    ->consume($schema);
+$consumer = $builder
+    ->withAllowedPayloadClasses([TaskPayload::class])
+    ->buildConsumer();
 ```
+
+Потребитель на `queue-core` 0.7.1 читает ранее записанные сообщения в нативном формате PHP, если их поля и классы проходят новую проверку. Новый декодер отклоняет `igbinary`. Если старые издатели использовали `igbinary`, остановите публикацию в эту очередь и дайте старым потребителям обработать оставшиеся сообщения перед обновлением.
+
+При ошибке декодирования потребитель передаёт исходное тело и исключение в `withCatch()`, если он настроен, и подтверждает доставку после успешного возврата обработчика или при его отсутствии.
 
 Ссылки:
 - https://github.com/thesis-php/amqp
@@ -114,25 +114,5 @@ Subjects: 2, Assertions: 0, Failures: 0, Errors: 0
 +----------------+--------------+-----+------+-----+----------+-----------+---------+
 | PublisherBench | benchAsWhile |     | 10   | 5   | 6.405mb  | 167.758ms | ±55.89% |
 | PublisherBench | benchAsBatch |     | 10   | 5   | 6.216mb  | 11.905ms  | ±3.25%  |
-+----------------+--------------+-----+------+-----+----------+-----------+---------+
-```
-
-With igbinary
-```
-PHPBench (1.4.1) running benchmarks...
-with configuration file: /benchmark/phpbench.json
-with PHP version 8.3.22, xdebug ✔, opcache ✔
-
-\kuaukutsu\poc\queue\redis\benchmarks\PublisherBench
-
-    benchAsWhile............................I4 - Mo167.864ms (±44.56%)
-    benchAsBatch............................I4 - Mo11.772ms (±0.78%)
-
-Subjects: 2, Assertions: 0, Failures: 0, Errors: 0
-+----------------+--------------+-----+------+-----+----------+-----------+---------+
-| benchmark      | subject      | set | revs | its | mem_peak | mode      | rstdev  |
-+----------------+--------------+-----+------+-----+----------+-----------+---------+
-| PublisherBench | benchAsWhile |     | 10   | 5   | 2.788mb  | 167.864ms | ±44.56% |
-| PublisherBench | benchAsBatch |     | 10   | 5   | 2.499mb  | 11.772ms  | ±0.78%  |
 +----------------+--------------+-----+------+-----+----------+-----------+---------+
 ```
