@@ -6,9 +6,11 @@ namespace kuaukutsu\poc\queue\amqp\tests\Integration;
 
 use Amp\TimeoutCancellation;
 use ArrayIterator;
+use Exception;
 use kuaukutsu\poc\queue\amqp\Builder;
 use kuaukutsu\poc\queue\amqp\Publisher;
 use kuaukutsu\queue\core\exception\QueueDeclareException;
+use kuaukutsu\queue\core\exception\QueuePublishException;
 use kuaukutsu\queue\core\QueueContext;
 use kuaukutsu\queue\core\QueueMessage;
 use kuaukutsu\queue\core\QueueTask;
@@ -114,6 +116,38 @@ final class PublisherTest
             Assert::same($uuids, []);
             Assert::null($channel->get($queue->getRoutingKey(), noAck: true, cancellation: new TimeoutCancellation(5)));
         }, autoDelete: true);
+    }
+
+    public function publishesNothingWhenTheSecondTaskCannotBeSerialized(): never
+    {
+        $queue = new RabbitMqQueue();
+        $queue->withChannel(static function (Channel $channel) use ($queue): void {
+            $first = new QueueTask(RecordingTask::class, ['id' => 10]);
+            $second = new QueueTask(RecordingTask::class, ['id' => static fn(): int => 20]);
+            $publisher = $queue->builder()->buildPublisher();
+
+            try {
+                Expect::exception(QueuePublishException::class)
+                    ->fromMethod(Publisher::class, 'pushBatch')
+                    ->withPrevious(
+                        Exception::class,
+                        static fn(ExpectedException $previous): ExpectedException => $previous->withMessage(
+                            "Serialization of 'Closure' is not allowed",
+                        ),
+                    );
+
+                $publisher->pushBatch($queue, [$first, $second]);
+            } finally {
+                $publisher->disconnect();
+
+                Assert::null(
+                    $channel->get($queue->getRoutingKey(), noAck: true, cancellation: new TimeoutCancellation(5)),
+                    'A batch with an unserializable task must publish no messages.',
+                );
+            }
+        });
+
+        Assert::fail('Publisher returned successfully despite an unserializable task.');
     }
 
     public function mapsIncompatibleQueueDeclarationToQueueDeclareException(): never

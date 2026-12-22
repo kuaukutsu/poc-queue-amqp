@@ -91,8 +91,14 @@ final readonly class Publisher implements PublisherInterface
          */
         $messageList = [];
         foreach ($taskBatch as $task) {
+            try {
+                $message = $this->makeMessage($task, $context ?? QueueContext::make($schema));
+            } catch (Throwable $exception) {
+                throw new QueuePublishException($schema, $exception);
+            }
+
             $messageList[$task->getUuid()] = new PublishMessage(
-                message: $this->makeMessage($task, $context ?? QueueContext::make($schema)),
+                message: $message,
                 routingKey: $schema->getRoutingKey(),
             );
         }
@@ -141,6 +147,9 @@ final readonly class Publisher implements PublisherInterface
         }
     }
 
+    /**
+     * @throws Throwable
+     */
     private function makeMessage(QueueTask $task, QueueContext $context): Message
     {
         return new Message(

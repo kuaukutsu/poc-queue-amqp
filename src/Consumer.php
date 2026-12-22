@@ -24,10 +24,14 @@ final readonly class Consumer implements ConsumerInterface
 {
     private Channel $channel;
 
+    /**
+     * @param list<class-string> $allowedPayloadClasses Additional payload classes and enums for trusted messages.
+     */
     public function __construct(
         private Client $client,
         private HandlerInterface $handler,
         private ?Closure $catch = null,
+        private array $allowedPayloadClasses = [],
     ) {
         $this->channel = $client->channel();
     }
@@ -50,14 +54,19 @@ final readonly class Consumer implements ConsumerInterface
 
         $catch = $this->catch;
         $handler = $this->handler;
+        $allowedPayloadClasses = $this->allowedPayloadClasses;
 
         try {
             $this->channel->qos(prefetchCount: 1);
             $this->channel->consume(
-                callback: static function (DeliveryMessage $delivery) use ($handler, $catch): void {
+                callback: static function (DeliveryMessage $delivery) use (
+                    $handler,
+                    $catch,
+                    $allowedPayloadClasses,
+                ): void {
                     try {
                         $handler->handle(
-                            QueueMessage::makeFromMessage($delivery->message->body),
+                            QueueMessage::makeFromMessage($delivery->message->body, $allowedPayloadClasses),
                         );
                     } catch (Throwable $exception) {
                         if (is_callable($catch)) {

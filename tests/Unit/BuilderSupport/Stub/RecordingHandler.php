@@ -12,15 +12,16 @@ use Override;
 
 final class RecordingHandler implements HandlerInterface
 {
-    /** @var list<array<array-key, InterceptorInterface>> */
+    /** @var list<array<array-key, InterceptorInterface|class-string<InterceptorInterface>>> */
     public array $interceptorCalls = [];
 
     public function __construct(private readonly ?HandlerInterface $configured = null)
     {
     }
 
+    /** @param InterceptorInterface|class-string<InterceptorInterface> ...$interceptors */
     #[Override]
-    public function withInterceptors(InterceptorInterface ...$interceptors): HandlerInterface
+    public function withInterceptors(InterceptorInterface|string ...$interceptors): HandlerInterface
     {
         $this->interceptorCalls[] = $interceptors;
 
