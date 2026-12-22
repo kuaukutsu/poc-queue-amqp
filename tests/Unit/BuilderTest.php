@@ -19,20 +19,20 @@ use Throwable;
 #[Covers(Builder::class)]
 final class BuilderTest
 {
-    public function delegatesInterceptorsAndKeepsTheOriginalHandlerOnTheOriginalBuilder(): void
+    public function delegatesInterceptorsInOrderAndKeepsBuilderCopiesIsolated(): void
     {
         $configuredHandler = new RecordingHandler();
         $originalHandler = new RecordingHandler($configuredHandler);
         $builder = new Builder(new FactoryProxy(new Container()), $originalHandler);
-        $first = new ArgumentsVerifyInterceptor();
-        $second = new ArgumentsVerifyInterceptor();
+        $interceptor = new ArgumentsVerifyInterceptor();
+        $interceptorClass = ArgumentsVerifyInterceptor::class;
 
-        $configured = $builder->withInterceptors($first, $second);
+        $configured = $builder->withInterceptors($interceptor, $interceptorClass);
         $configured->withInterceptors();
-        $builder->withInterceptors($second);
+        $builder->withInterceptors($interceptorClass);
 
         Assert::notSame($configured, $builder);
-        Assert::same($originalHandler->interceptorCalls, [[$first, $second], [$second]]);
+        Assert::same($originalHandler->interceptorCalls, [[$interceptor, $interceptorClass], [$interceptorClass]]);
         Assert::same($configuredHandler->interceptorCalls, [[]]);
     }
 
